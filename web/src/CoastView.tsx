@@ -4,7 +4,7 @@ import { bestDecade, doubtfulYears, heightAt, swing } from "./curve";
 import { href } from "./link";
 import { HEAD, rowHeight, rowY } from "./rows";
 import { useText } from "./text";
-import { useSize } from "./useWidth";
+import { useMedia, useSize } from "./useWidth";
 
 interface Props {
   gauges: StationDetail[];
@@ -23,7 +23,9 @@ export function CoastView({ gauges, hovered, onHover }: Props) {
 
   const reach = Math.ceil(Math.max(...rows.flatMap((row) => [row.high, -row.low])) / 10) * 10;
   const narrow = width < 760;
-  const start = narrow ? 28 : 60; // Leaves room for the arrow from the map.
+  const noMap = useMedia("(max-width: 1140px)"); // Same width as in styles.css.
+  const named = noMap && !narrow; // Room for the names beside the bars.
+  const start = narrow ? 28 : named ? 170 : 60; // Leaves room for the name or the arrow.
   const end = width - (narrow ? 20 : 330);
   const x = (cm: number) => start + ((cm + reach) / (2 * reach)) * (end - start - 58);
   const head = narrow ? 236 : HEAD; // On phones the title needs more lines.
@@ -58,7 +60,7 @@ export function CoastView({ gauges, hovered, onHover }: Props) {
                 <line className="row-line" x1={0} x2={width} y1={y + step / 2} y2={y + step / 2} />
                 {!narrow && (
                   <g className="pointer">
-                    <line x1={0} x2={x(row.low) - 12} y1={y} y2={y} />
+                    <line x1={named ? 124 : 0} x2={x(row.low) - 12} y1={y} y2={y} />
                     <path d={`M${x(row.low) - 14},${y - 5}l8,5l-8,5z`} />
                   </g>
                 )}
@@ -69,6 +71,7 @@ export function CoastView({ gauges, hovered, onHover }: Props) {
                 <circle className="float" cx={x(0)} cy={y} r={6} />
                 <text className="value" x={x(row.high) + 9} y={y} dy="0.35em">{t.change(row.high)}</text>
                 {narrow && <text className="row-name" x={16} y={y - 18}>{row.gauge.name}</text>}
+                {named && <text className="row-name" x={28} y={y} dy="0.35em">{row.gauge.name}</text>}
               </g>
             );
           })}
